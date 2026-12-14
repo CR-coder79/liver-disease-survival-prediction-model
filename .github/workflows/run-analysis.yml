@@ -1,4 +1,4 @@
-# Re-runs the whole analysis and the unit tests on every push, so the badge in
+# Re-runs the unit tests and the whole analysis on every push, so the badge in
 # the README shows whether the results can be reproduced from scratch.
 name: run-analysis
 
@@ -17,8 +17,19 @@ jobs:
         with:
           r-version: "4.3"
           use-public-rspm: true
-      - name: Install packages
-        run: Rscript install_packages.R
+      # Installs the packages and any system libraries they need, with caching
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: |
+            any::survival
+            any::rms
+            any::Hmisc
+            any::mice
+            any::ggplot2
+            any::patchwork
+            any::scales
+            any::polspline
+            any::testthat
       - name: Run unit tests
         run: Rscript -e 'testthat::test_dir("tests/testthat", stop_on_failure = TRUE)'
       - name: Run the analysis
