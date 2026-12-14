@@ -1,0 +1,119 @@
+---
+title: "Predicting 5-year mortality in primary biliary cholangitis"
+subtitle: "Development and validation of a clinical prediction model"
+author: "Charley Rigg"
+date: "14/12/2026"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    theme: flatly
+    self_contained: true
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
+tables <- "../output/tables/"
+figures <- "../output/figures/"
+read <- function(f) read.csv(file.path(tables, f), check.names = FALSE)
+external <- read("table7_external_validation.csv")
+internal <- read("table5_internal_validation.csv")
+get <- function(d, m, col = "estimate") d[d$measure == m, col]
+```
+
+## Summary in plain English
+
+Primary biliary cholangitis (PBC) is a long-term liver disease. Doctors need to know which patients are most likely to die within the next few years, so that they can be considered early for a liver transplant. This project built a statistical model that uses five things measured at a routine clinic visit (age, two blood tests of liver function, a blood clotting test and whether the patient has fluid swelling, called oedema) to estimate each patient's chance of dying within 5 years.
+
+The model was built on 312 patients from a clinical trial and then tested on 106 different patients who did not take part in the trial. In those new patients, it correctly ranked who was at higher risk about `r round(100 * get(external, "C-statistic (Harrell)"))`% of the time, and its predicted risks matched what actually happened almost exactly (on average it predicted `r round(100 * get(external, "Mean predicted 5-year risk"))`% would die within 5 years; `r round(100 * get(external, "Observed 5-year risk (Kaplan-Meier)"))`% did). It performed about as well as the well-known Mayo risk score from 1989, which tells us the older score is still a reliable tool.
+
+## 1. Background and aims
+
+Clinical prediction models combine several patient characteristics to estimate an individual's risk of a future event. Many published models perform well in the data used to build them and poorly elsewhere, because they are built on too few patients, choose predictors using the data, or are never tested on new patients (Steyerberg, 2019). The aim of this project was to develop a model for 5-year mortality in PBC following current best practice, to measure and correct its optimism, and to test it on a separate cohort.
+
+## 2. Methods
+
+**Data.** The Mayo Clinic PBC data (418 patients, 1974 to 1984). The 312 participants of a randomised trial of D-penicillamine formed the development cohort, and the 106 eligible patients who declined the trial formed the validation cohort.
+
+**Outcome.** Death from any cause, with liver transplant treated as censoring. Predictions were made for 5 years after enrolment.
+
+**Predictors.** Age, serum bilirubin, serum albumin, prothrombin time and oedema, fixed in advance as the predictors of the original Mayo model (Dickson et al., 1989). Age and log bilirubin were modelled with restricted cubic splines (3 knots); albumin and prothrombin time were log-transformed.
+
+**Sample size.** Assessed with the criteria of Riley et al. (2020) for 8 model parameters, assuming a conservative Nagelkerke R-squared of 0.15.
+
+**Model.** A Cox proportional hazards model, with the proportional hazards assumption tested by Schoenfeld residuals.
+
+**Internal validation.** Bootstrap optimism correction with 500 resamples. Coefficients were shrunk by the optimism-corrected calibration slope and the baseline hazard was re-estimated.
+
+**External validation.** The frozen model was applied to the validation cohort. Two missing prothrombin times were multiply imputed (20 imputations, chained equations with predictive mean matching, including the event indicator and Nelson-Aalen cumulative hazard), and performance measures were pooled with Rubin's rules.
+
+**Performance.** Harrell's C-statistic, calibration slope, the ratio of observed (Kaplan-Meier) to mean predicted 5-year risk, a calibration plot, and decision curve analysis. The published Mayo risk score was evaluated on the same patients as a benchmark.
+
+## 3. Results
+
+### Participants
+
+```{r}
+knitr::kable(read("table1_cohorts.csv"), caption = "Table 1. Characteristics of the development and validation cohorts")
+```
+
+### Sample size
+
+```{r}
+ss <- read("table2_sample_size.csv")[, c("criterion", "n", "events")]
+names(ss) <- c("Criterion", "Patients required", "Deaths required")
+knitr::kable(ss, caption = "Table 2. Minimum sample size (Riley et al., 2020); 312 patients and 125 deaths were available")
+```
+
+The development cohort met criteria 2 and 3 but not criterion 1, so some overfitting was expected and shrinkage was planned in advance.
+
+### The fitted model
+
+![Figure 1. Shape of the association of age and bilirubin with the hazard of death (95% confidence bands)](../output/figures/fig1_predictor_shapes.png)
+
+```{r}
+knitr::kable(read("table3_wald_tests.csv"), caption = "Table 3. Wald tests for each predictor and for non-linearity")
+knitr::kable(read("table4_proportional_hazards.csv"), caption = "Table 4. Tests of the proportional hazards assumption")
+```
+
+### Internal validation
+
+```{r}
+knitr::kable(internal, caption = "Table 5. Apparent and optimism-corrected performance (500 bootstrap samples)")
+```
+
+### External validation
+
+```{r}
+knitr::kable(external, caption = "Table 6. Performance in the validation cohort (106 patients, pooled over 20 imputations)")
+```
+
+![Figure 2. Calibration of predicted 5-year risk](../output/figures/fig2_calibration.png)
+
+![Figure 3. Survival in the validation cohort by quarter of predicted risk](../output/figures/fig3_survival_by_risk_group.png)
+
+### Clinical usefulness
+
+![Figure 4. Decision curve analysis in the validation cohort](../output/figures/fig4_decision_curve.png)
+
+## 4. Discussion
+
+**Main findings.** The model discriminated well (optimism-corrected C `r internal$corrected[1]`; validation C `r get(external, "C-statistic (Harrell)")`) and was well calibrated in new patients (calibration slope `r get(external, "Calibration slope")`; observed/expected ratio `r get(external, "Observed / expected 5-year risk")`). It added no meaningful discrimination over the original Mayo score (validation C `r get(external, "Original Mayo score C, validation")`), and the two strategies had similar net benefit.
+
+**Why the drop from development to validation?** The C-statistic fell from about 0.84 to about 0.79. Part of this is optimism not fully captured by the bootstrap, but part reflects the validation cohort itself: its patients were older and followed up for a shorter time, and with only 36 deaths the 95% confidence interval for the validation C-statistic (0.71 to 0.86) comfortably includes the development value, so the drop may be partly chance. The calibration slope close to 1 shows the predictions were not systematically too extreme, which suggests the shrinkage worked.
+
+**What the comparison with the Mayo score shows.** Modelling age and bilirubin flexibly did not improve on the original log-linear form; the tests for non-linearity were not significant (Table 3). This is a useful negative finding: complexity should be added only where it earns its place, and the Mayo score remains a sound tool in these data.
+
+**Limitations.** The development cohort was smaller than the recommended minimum, and the validation cohort has only 36 deaths, so its estimates are imprecise. Both cohorts came from one clinic in the 1970s and 1980s, before ursodeoxycholic acid became standard treatment, so the model should not be applied to current patients without further validation. Transplant was treated as censoring rather than as a competing event, and prothrombin time showed some evidence of a time-varying effect.
+
+**Next steps.** Validate in a contemporary cohort; refit as a competing-risks model; and, if performance holds, provide the model as an online risk calculator.
+
+## References
+
+Dickson, E.R., Grambsch, P.M., Fleming, T.R., Fisher, L.D. and Langworthy, A. (1989) 'Prognosis in primary biliary cirrhosis: model for decision making', *Hepatology*, 10(1), pp. 1-7.
+
+Riley, R.D., Ensor, J., Snell, K.I.E. et al. (2020) 'Calculating the sample size required for developing a clinical prediction model', *BMJ*, 368, m441.
+
+Steyerberg, E.W. (2019) *Clinical Prediction Models: A Practical Approach to Development, Validation, and Updating*. 2nd edn. Cham: Springer.
+
+Full reference list: see the project README.

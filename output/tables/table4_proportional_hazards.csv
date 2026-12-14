@@ -1,0 +1,7 @@
+"term","chi_square","df","p_value"
+"rcs(age, 3)",0.43,2,0.808
+"rcs(log(bili), 3)",1.53,2,0.466
+"log(albumin)",0.16,1,0.686
+"log(protime)",5.14,1,0.0234
+"oedema",5.98,2,0.0502
+"GLOBAL",11.28,8,0.186

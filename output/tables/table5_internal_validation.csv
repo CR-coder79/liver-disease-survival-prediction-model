@@ -1,0 +1,4 @@
+"measure","apparent","optimism","corrected"
+"C-statistic (Harrell)",0.845,0.008,0.838
+"Calibration slope",1,0.088,0.912
+"Nagelkerke R-squared",0.487,0.031,0.456

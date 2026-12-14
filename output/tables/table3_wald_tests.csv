@@ -1,0 +1,10 @@
+"term","chi_square","df","p_value"
+"age",14.95,2,0.000567
+" Nonlinear",0.52,1,0.472
+"bili",72.53,2,2.22e-16
+" Nonlinear",2.17,1,0.14
+"albumin",15.94,1,6.55e-05
+"protime",8.68,1,0.00322
+"oedema",9.71,2,0.00779
+"TOTAL NONLINEAR",2.47,2,0.29
+"TOTAL",192.46,8,0
