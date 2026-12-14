@@ -1,7 +1,7 @@
 # Predicting 5-year mortality in primary biliary cholangitis: development and validation of a clinical prediction model in R
 
 [![run-analysis](https://github.com/CR-coder79/liver-disease-survival-prediction-model/actions/workflows/run-analysis.yml/badge.svg)](https://github.com/CR-coder79/liver-disease-survival-prediction-model/actions/workflows/run-analysis.yml)
-![R](https://img.shields.io/badge/R-4.3-276DC3?logo=r&logoColor=white)
+![R](https://img.shields.io/badge/R-%E2%89%A54.3-276DC3?logo=r&logoColor=white)
 ![Reporting](https://img.shields.io/badge/reporting-TRIPOD-2E5FAA)
 
 ## The question
